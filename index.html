@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Craig CGM Live</title>
+<style>
+html,body{ margin:0;padding:0; background:transparent; }
+.wrapper{
+  width:244px; height:auto;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  -webkit-perspective:1000px; perspective:1000px;
+  background:transparent;
+}
+.label{
+  font-family: Segoe UI, Arial, sans-serif;
+  font-size:18px; font-weight:700;
+  color:#00c8ff;
+  margin-bottom:6px;
+  text-shadow: 0 0 6px rgba(0,200,255,0.7), 0 2px 6px rgba(0,0,0,0.6);
+}
+.pill{
+  position:relative; width:244px; height:90px; border-radius:999px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  font-family: Segoe UI, Arial, sans-serif; color:#fff;
+  background:
+    radial-gradient(120% 140% at 30% 15%, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.00) 55%),
+    linear-gradient(180deg, #1a1a1a 0%, #0e0e0e 55%, #050505 100%);
+  box-shadow:
+    0 14px 28px rgba(0,0,0,0.65),
+    inset 0 3px 8px rgba(255,255,255,0.10),
+    inset 0 -6px 14px rgba(0,0,0,0.65);
+  -webkit-transform-style: preserve-3d; transform-style: preserve-3d;
+  -webkit-transition: -webkit-transform 0.75s cubic-bezier(.18,.6,.25,1);
+  transition: transform 0.75s cubic-bezier(.18,.6,.25,1);
+}
+.pill:before{
+  content:""; position:absolute; left:10%; right:10%; top:8%; height:24%; border-radius:999px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0));
+  filter: blur(1px); pointer-events:none; -webkit-transform: translateZ(1px); transform: translateZ(1px);
+}
+.pill:after{
+  content:""; position:absolute; left:0; top:0; right:0; bottom:0; border-radius:999px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); pointer-events:none;
+}
+.pill.flip{ -webkit-transform: rotateX(180deg); transform: rotateX(180deg); }
+@-webkit-keyframes pulseGlow {
+  0%   { box-shadow: 0 14px 28px rgba(0,0,0,0.65), inset 0 3px 8px rgba(255,255,255,0.10), inset 0 -6px 14px rgba(0,0,0,0.65), 0 0 0 rgba(0,0,0,0); }
+  50%  { box-shadow: 0 14px 28px rgba(0,0,0,0.65), inset 0 3px 8px rgba(255,255,255,0.10), inset 0 -6px 14px rgba(0,0,0,0.65), 0 0 24px rgba(58,209,124,0.55); }
+  100% { box-shadow: 0 14px 28px rgba(0,0,0,0.65), inset 0 3px 8px rgba(255,255,255,0.10), inset 0 -6px 14px rgba(0,0,0,0.65), 0 0 0 rgba(0,0,0,0); }
+}
+@keyframes pulseGlow {
+  0%   { box-shadow: 0 14px 28px rgba(0,0,0,0.65), inset 0 3px 8px rgba(255,255,255,0.10), inset 0 -6px 14px rgba(0,0,0,0.65), 0 0 0 rgba(0,0,0,0); }
+  50%  { box-shadow: 0 14px 28px rgba(0,0,0,0.65), inset 0 3px 8px rgba(255,255,255,0.10), inset 0 -6px 14px rgba(0,0,0,0.65), 0 0 24px rgba(58,209,124,0.55); }
+  100% { box-shadow: 0 14px 28px rgba(0,0,0,0.65), inset 0 3px 8px rgba(255,255,255,0.10), inset 0 -6px 14px rgba(0,0,0,0.65), 0 0 0 rgba(0,0,0,0); }
+}
+.pill.pulse{ -webkit-animation: pulseGlow 900ms ease-out 1; animation: pulseGlow 900ms ease-out 1; }
+.row{ display:flex; align-items:center; gap:8px; }
+.value{
+  font-weight:900; font-size:26px; line-height:1;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+}
+.arrow{
+  font-size:22px; font-weight:900; line-height:1;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.6));
+}
+.status{
+  font-size:16px; font-weight:700; margin-top:6px;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+}
+</style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="label">Craig CGM Live</div>
+    <div class="pill" id="pill">
+      <div class="row">
+        <div class="value" id="value">-- mmol/L</div>
+        <div class="arrow" id="arrow">→</div>
+      </div>
+      <div class="status" id="status">—</div>
+    </div>
+  </div>
+<script>
+var $value=document.getElementById('value');
+var $status=document.getElementById('status');
+var $arrow=document.getElementById('arrow');
+var $pill=document.getElementById('pill');
+
+function mgdlToMmol(m){return m/18.0}
+function statusFor(m){
+  if(m<4)   return ["LOW","rgb(255,77,77)"];
+  if(m>=13.9)return ["VERY HIGH","rgb(255,77,77)"];
+  if(m>10)  return ["HIGH","rgb(255,176,32)"];
+  return ["IN RANGE","rgb(58,209,124)"];
+}
+function tint(col){
+  $value.style.color = col;
+  $status.style.color = col;
+  $arrow.style.color = col;
+}
+function arrowForDirection(dir){
+  switch((dir||"").toLowerCase()){
+    case "doubleup": return "⟰";
+    case "singleup": return "↑";
+    case "fortyfiveup": return "↗";
+    case "flat": return "→";
+    case "fortyfivedown": return "↘";
+    case "singledown": return "↓";
+    case "doubledown": return "⟱";
+    default: return "→";
+  }
+}
+function latest(){
+  return fetch("https://thesinginggaymer.eu.nightscoutpro.com/api/v1/entries.json?count=2&token=overlay-13592ae5ebffbdeb",{cache:"no-store"})
+    .then(r=>{if(!r.ok) throw 0; return r.json();})
+    .then(entries=> entries && entries.length ? entries : []);
+}
+var lastText = "";
+function refresh(){
+  latest().then(function(l){
+    if(!l||!l.length) throw 0;
+    var mmol = mgdlToMmol(Number(l[0].sgv));
+    var st = statusFor(mmol);
+    var newText = mmol.toFixed(1) + " mmol/L";
+    var dir = l[0].direction || "Flat";
+    var arrow = arrowForDirection(dir);
+    if(newText !== lastText){
+      $pill.classList.add("flip");
+      setTimeout(function(){
+        $value.textContent = newText;
+        $status.textContent = st[0];
+        $arrow.textContent = arrow;
+        tint(st[1]);
+      }, 375);
+      setTimeout(function(){
+        $pill.classList.remove("flip");
+        $pill.classList.remove("pulse");
+        void $pill.offsetWidth;
+        $pill.classList.add("pulse");
+      }, 750);
+      lastText = newText;
+    }else{
+      $status.textContent = st[0];
+      $arrow.textContent = arrow;
+      tint(st[1]);
+    }
+  }).catch(function(){
+    $status.textContent="NO DATA";
+    $value.textContent="-- mmol/L";
+    $value.style.color="#ffffff";
+    $arrow.style.color="#ffffff";
+    $arrow.textContent="→";
+  });
+}
+setInterval(refresh, 60000); refresh();
+</script>
+</body>
+</html>
